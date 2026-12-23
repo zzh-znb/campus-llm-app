@@ -33,7 +33,7 @@
       "max_depth": 10,
       "accuracy": 0.9067,
       "macro_f1": 0.893,
-      "sec": 0.13
+      "sec": 0.12
     },
     {
       "model": "knn",
@@ -79,7 +79,7 @@
       "l2": 0.01,
       "accuracy": 0.8133,
       "macro_f1": 0.7563,
-      "sec": 0.11
+      "sec": 0.12
     },
     {
       "model": "logreg",
@@ -87,7 +87,7 @@
       "l2": 0.001,
       "accuracy": 0.7733,
       "macro_f1": 0.7395,
-      "sec": 0.18
+      "sec": 0.19
     },
     {
       "model": "tree",

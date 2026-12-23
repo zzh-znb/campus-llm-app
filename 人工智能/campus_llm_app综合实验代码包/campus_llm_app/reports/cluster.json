@@ -29,6 +29,16 @@
       "k": 8,
       "silhouette": 0.0895,
       "inertia": 177.6
+    },
+    {
+      "k": 9,
+      "silhouette": 0.0549,
+      "inertia": 173.0
+    },
+    {
+      "k": 10,
+      "silhouette": 0.0267,
+      "inertia": 172.2
     }
   ],
   "best_k": 2,
