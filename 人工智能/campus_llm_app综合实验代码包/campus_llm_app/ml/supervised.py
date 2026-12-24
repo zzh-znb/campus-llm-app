@@ -38,7 +38,10 @@ class LogisticRegression:
             err = P - Y
             # 权重衰减项保证参数不会无限增长
             self.w_ -= self.lr * (X.T @ err + self.l2 * self.w_)
-            self.b_ -= self.lr * err.mean(axis=0)
+            # 注释与实现不一致修正: 权重项对样本求和, bias 原为 err.mean(axis=0)
+            # 口径与权重项差 n 倍(本数据 n=675), 导致 bias 几乎不更新、决策边界偏移。
+            # 改为与权重项一致的按样本求和。
+            self.b_ -= self.lr * err.sum(axis=0)
         return self
 
     def predict(self, X):

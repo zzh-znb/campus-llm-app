@@ -44,12 +44,14 @@ def metrics(y, p):
     return {"accuracy": round(acc, 4), "macro_f1": round(float(np.mean(f1s)), 4)}
 
 
-def run_supervised(d):
-    X, y, vocab, labels = D.build_text_matrix(d["texts"])
-    tr, te = D.train_test_split(list(range(len(y))), 0.25, seed=7)
+def _supervised_one(texts, protocol):
+    """在给定标签协议上跑完整网格搜索(分组划分, 唯一文本 0 重叠)。"""
+    X, y, vocab, labels = D.build_text_matrix(texts)
+    tr, te = D.group_train_test_split(texts, 0.25, seed=7)
     Xtr, Xte, ytr, yte = X[tr], X[te], y[tr], y[te]
     rows = []
-    for name, kw_grid in [("logreg", {"lr": [0.01, 0.1, 0.2, 0.5,1.0], "l2": [0.0001, 0.001, 0.01, 0.1,1.0]}),#逻辑回归拓展搜索
+    for name, kw_grid in [("logreg", {"lr": [0.01, 0.1, 0.2, 0.5, 1.0],
+                                      "l2": [0.0001, 0.001, 0.01, 0.1, 1.0]}),
                           ("knn", {"k": [3, 5, 9]}),
                           ("nb", {}),
                           ("tree", {"max_depth": [3, 6, 10]})]:
@@ -61,15 +63,43 @@ def run_supervised(d):
             mt = metrics(yte, m.predict(Xte))
             rows.append({"model": name, **kw, **mt, "sec": round(time.time() - t0, 2)})
     rows.sort(key=lambda r: -r["macro_f1"])
-    _dump("supervised", {"labels": labels, "n_train": len(tr), "n_test": len(te),
-                         "results": rows})
-    _md("supervised", ["# 有监督模型基线", "",
-                       f"训练 {len(tr)} 条 / 测试 {len(te)} 条, 标签 {labels}", "",
-                       "| 模型 | 参数 | Accuracy | Macro-F1 | 耗时(s) |",
-                       "|---|---|---|---|---|"] +
-                      [f"| {r['model']} | {({k: v for k, v in r.items() if k not in ('model','accuracy','macro_f1','sec')})} "
-                       f"| {r['accuracy']} | {r['macro_f1']} | {r['sec']} |" for r in rows])
-    return rows
+    return {"protocol": protocol, "n_train": len(tr), "n_test": len(te),
+            "vocab_size": len(vocab), "labels": labels, "results": rows}
+
+
+def run_supervised(d):
+    # 协议 clean: 同文本多数投票消歧(第 3~5 天结论: 翻转 76 条错标)
+    # 协议 raw:   原始标签(保留 8% 标注噪声, 对照)
+    # 两者都用 group_train_test_split(seed=7), 不以随机行划分作为主实验(泄漏 100%)。
+    texts_clean = D.resolve_text_label_conflicts(d["texts"])
+    texts_raw = d["texts"]
+    protocols = {
+        "clean": _supervised_one(texts_clean, "消歧标签(多数投票)"),
+        "raw": _supervised_one(texts_raw, "原始标签(含标注噪声)"),
+    }
+    _dump("supervised", {"split": "group_train_test_split(test_ratio=0.25, seed=7)",
+                         "labels": protocols["clean"]["labels"],
+                         "protocols": protocols})
+
+    lines = ["# 有监督模型超参数搜索(分组划分, 固定 seed)", "",
+             "- 复现: 代码包根目录执行 `py ml/train.py --supervised`",
+             "- 划分: `group_train_test_split(texts, 0.25, seed=7)`，675 训练 / 225 测试，唯一文本 0 重叠",
+             "- 网格: logreg lr∈{0.01,0.1,0.2,0.5,1.0}×l2∈{0.0001,0.001,0.01,0.1,1.0}(25 组)；"
+             "knn k∈{3,5,9}；nb；tree max_depth∈{3,6,10}；合计 32 组/协议",
+             ""
+             ]
+    for key, title in [("clean", "协议 clean：消歧标签(主)"),
+                       ("raw", "协议 raw：原始标签(含噪对照)")]:
+        pr = protocols[key]
+        lines += [f"## {title}（{pr['n_train']} 训练 / {pr['n_test']} 测试）", "",
+                  "| 模型 | 参数 | Accuracy | Macro-F1 | 耗时(s) |", "|---|---|---|---|---|"]
+        for r in pr["results"]:
+            params = {k: v for k, v in r.items() if k not in ("model", "accuracy", "macro_f1", "sec")}
+            lines.append(f"| {r['model']} | {params} | {r['accuracy']} | {r['macro_f1']} | {r['sec']} |")
+        lines.append("")
+    _md("supervised", lines)
+    return protocols
+
 
 
 def _grid(spec):
@@ -84,12 +114,18 @@ def _grid(spec):
 def run_cluster(d):
     R = D.build_matrix(d["inter"], len(d["users"]), len(d["items"]))
     X = R / (np.linalg.norm(R, axis=1, keepdims=True) + 1e-9)
-    res = cluster.choose_k(X, ks=(2, 3, 4, 5, 6, 8,9,10))#K-Means 扩展搜索9和10
+    ks = (2, 3, 4, 5, 6, 7, 8, 9, 10)  # 补齐 k=7, 连续覆盖 2~10
+    res = cluster.choose_k(X, ks=ks, seed=42)
     best = max(res, key=lambda r: r[1])
-    _dump("cluster", {"grid": [{"k": k, "silhouette": round(s, 4), "inertia": round(i, 1)}
+    _dump("cluster", {"input": "R 行 L2 归一化(320x60)", "seed": 42,
+                      "ks": list(ks),
+                      "grid": [{"k": k, "silhouette": round(s, 4), "inertia": round(i, 1)}
                                for k, s, i in res],
                       "best_k": best[0], "best_silhouette": round(best[1], 4)})
-    _md("cluster", ["# K-Means 用户分群", "", "| k | silhouette | inertia |", "|---|---|---|"] +
+    _md("cluster", ["# K-Means 用户分群", "",
+                    "- 复现: `py ml/train.py --cluster`; 输入 = R 行 L2 归一化; seed=42; "
+                    "`cluster.choose_k(ks=2..10)`",
+                    "", "| k | silhouette | inertia |", "|---|---|---|"] +
                    [f"| {k} | {round(s, 4)} | {round(i, 1)} |" for k, s, i in res] +
                    ["", f"最优 k = {best[0]} (silhouette={round(best[1], 4)})"])
 
