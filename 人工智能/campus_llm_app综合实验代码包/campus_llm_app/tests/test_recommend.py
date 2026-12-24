@@ -172,5 +172,111 @@ class TestBaselinesBasic(unittest.TestCase):
         self.assertEqual(pop.score(R).shape, R.shape)
 
 
+class TestColdStartSocialMF(unittest.TestCase):
+    """冷启动改进: 社交邻居热启动 + 热度回退混合。"""
+
+    def _data(self):
+        R = np.zeros((5, 4), dtype=np.float32)
+        R[0, [0, 1, 2]] = 1.0   # n=3, 非冷启动
+        R[1, [0, 1]] = 1.0      # n=2, 冷启动(有社交边)
+        R[2, [2]] = 1.0         # n=1, 冷启动(无社交边 -> 热启动不改变)
+        R[3, []] = 1.0          # 无交互
+        R[4, [1, 2, 3]] = 1.0   # n=3
+        W = np.zeros((5, 5), dtype=float)
+        W[3, 0] = W[0, 3] = 3.0
+        W[3, 1] = W[1, 3] = 1.0
+        return R, W
+
+    def _mf_base(self, R, k=2, epochs=2, seed=7):
+        rng = np.random.default_rng(seed)
+        n, m = R.shape
+        P = rng.normal(0, 0.1, (n, k))
+        Q = rng.normal(0, 0.1, (m, k))
+        lr, lam = 0.01, 0.05
+        for _ in range(epochs):
+            for i in range(n):
+                for j in np.where(R[i] > 0)[0]:
+                    err = R[i, j] - P[i] @ Q[j]
+                    p_old = P[i].copy()
+                    P[i] += lr * (err * Q[j] - lam * P[i])
+                    Q[j] += lr * (err * p_old - lam * Q[j])
+        return P, Q
+
+    def test_plain_variant_equals_mf(self):
+        R, W = self._data()
+        m1 = RC.ColdStartSocialMF(k=2, epochs=3, seed=7, warm=False, blend=False).fit(R, W)
+        m2 = RC.MF(k=2, epochs=3, seed=7).fit(R)
+        np.testing.assert_allclose(m1.P_, m2.P_, atol=1e-12)
+        np.testing.assert_allclose(m1.score(R), m2.score(R), atol=1e-12)
+
+    def test_warm_replaces_cold_user_p_with_neighbor_mean(self):
+        R, W = self._data()
+        m = RC.ColdStartSocialMF(k=2, epochs=2, seed=7, warm=True, blend=False).fit(R, W)
+        P0, Q0 = self._mf_base(R)
+
+        exp_P = P0.copy()
+        deg = W.sum(axis=1)
+        for i in np.where((R > 0).sum(axis=1) < 3)[0]:
+            if deg[i] > 0:
+                exp_P[i] = (W[i] @ P0) / deg[i]
+        np.testing.assert_allclose(m.P_, exp_P, atol=1e-12)
+        np.testing.assert_allclose(m.Q_, Q0, atol=1e-12)
+        # user0 非冷启动(3 条)不变
+        np.testing.assert_allclose(m.P_[0], P0[0], atol=1e-12)
+        # user3 无交互且连到 0(权重 3) 与 1(权重 1): 应为加权平均而非简单平均
+        np.testing.assert_allclose(m.P_[3], (3 * P0[0] + P0[1]) / 4.0, atol=1e-12)
+        self.assertFalse(np.allclose(m.P_[3], (P0[0] + P0[1]) / 2.0, atol=1e-6))
+        # user2 无社交边(deg=0) 保持原 P, 不应被置 0
+        np.testing.assert_allclose(m.P_[2], P0[2], atol=1e-12)
+
+    def test_warm_false_keeps_p(self):
+        R, W = self._data()
+        m = RC.ColdStartSocialMF(k=2, epochs=2, seed=7, warm=False, blend=False).fit(R, W)
+        P0, _ = self._mf_base(R)
+        np.testing.assert_allclose(m.P_, P0, atol=1e-12)
+
+    def test_warm_without_w_raises(self):
+        R, _ = self._data()
+        with self.assertRaises(ValueError):
+            RC.ColdStartSocialMF(k=2, epochs=1, seed=7, warm=True).fit(R)
+
+    def test_blend_fallback_formula(self):
+        R, W = self._data()
+        base = RC.ColdStartSocialMF(k=2, epochs=2, seed=7, warm=False, blend=False).fit(R, W)
+        bl = RC.ColdStartSocialMF(k=2, epochs=2, seed=7, warm=False, blend=True, gamma=1.0).fit(R, W)
+        S0, S = base.score(R), bl.score(R)
+
+        pop = R.sum(axis=0).astype(float)
+        pop_n = (pop - pop.min()) / (pop.max() - pop.min() + 1e-9)
+
+        # n=0 -> beta=1 -> 完全热度回退
+        np.testing.assert_allclose(S[3], pop_n, atol=1e-12)
+        # n>=min_inter -> beta=0 -> 与纯 MF 分数逐元素相同
+        np.testing.assert_allclose(S[0], S0[0], atol=1e-12)
+        np.testing.assert_allclose(S[4], S0[4], atol=1e-12)
+        # n=2, min_inter=3 -> beta=1/3
+        s = S0[1]
+        s_n = (s - s.min()) / (s.max() - s.min() + 1e-9)
+        np.testing.assert_allclose(S[1], (2.0 / 3.0) * s_n + (1.0 / 3.0) * pop_n, atol=1e-12)
+        # n=1 -> beta=2/3
+        s = S0[2]
+        s_n = (s - s.min()) / (s.max() - s.min() + 1e-9)
+        np.testing.assert_allclose(S[2], (1.0 / 3.0) * s_n + (2.0 / 3.0) * pop_n, atol=1e-12)
+        # 非冷启动用户的排序完全不变
+        self.assertTrue(np.array_equal(np.argsort(S[0])[::-1], np.argsort(S0[0])[::-1]))
+        self.assertTrue(np.array_equal(np.argsort(S[4])[::-1], np.argsort(S0[4])[::-1]))
+
+    def test_blend_gamma_zero_is_pure_cf(self):
+        R, W = self._data()
+        m0 = RC.ColdStartSocialMF(k=2, epochs=2, seed=7, warm=False, blend=False).fit(R, W)
+        m1 = RC.ColdStartSocialMF(k=2, epochs=2, seed=7, warm=False, blend=True, gamma=0.0).fit(R, W)
+        np.testing.assert_allclose(m1.score(R), m0.score(R), atol=1e-12)
+
+    def test_score_shape_with_warm_and_blend(self):
+        R, W = self._data()
+        m = RC.ColdStartSocialMF(k=2, epochs=2, seed=7, warm=True, blend=True).fit(R, W)
+        self.assertEqual(m.score(R).shape, R.shape)
+
+
 if __name__ == "__main__":
     unittest.main()

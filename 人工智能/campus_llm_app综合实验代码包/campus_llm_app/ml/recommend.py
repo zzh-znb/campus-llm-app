@@ -124,6 +124,80 @@ class SocialMF:
         return self.P_ @ self.Q_.T
 
 
+class ColdStartSocialMF:
+    """冷启动改进: MF 拟合交互 + 社交邻居热启动 + 热度回退混合。
+
+    针对 SocialMF 全局拉普拉斯社交正则的问题(见 docs/推荐模块实验.md):
+      1) 对全部用户每 epoch 拉近隐向量会过平滑, 整体 P@10 反而下降;
+      2) 冷启动用户数据项梯度 ~ O(n_i), 社交项 ~ O(alpha*D_i), 被拉向全局共识,
+         既不能区分同好邻居, 也丢掉了自己的少量交互信息。
+    改进做法:
+      * 不再对所有用户施加社交正则, 只用 MF 拟合交互矩阵;
+      * fit 后对冷启动用户(训练集交互数 n_i < min_inter)做社交邻居热启动:
+            P_i <- sum_j W_ij P_j / sum_j W_ij
+      * score 时按交互数把 CF 分与训练集热度分线性混合(热度回退):
+            beta_i = clip((min_inter - n_i) / min_inter, 0, 1) * gamma
+            S_i = (1 - beta_i) * minmax(S_i) + beta_i * minmax(pop)  (仅 beta_i > 0 的行)
+        n_i >= min_inter 的用户 beta_i = 0, 排序与纯 MF 完全一致; n_i = 0 时
+        beta_i = gamma, gamma=1 即完全回退到训练集热度排序。
+
+    接口与原推荐模型一致: fit(R, W) / score(R) -> (n_users, n_items)。
+    `score(R)` 的 R 为训练集交互矩阵(用于统计 n_i 与训练集热度)。
+    """
+
+    def __init__(self, k=16, epochs=40, lr=0.01, lam=0.05, seed=42,
+                 min_inter=3, warm=True, blend=True, gamma=1.0):
+        self.k, self.epochs, self.lr, self.lam, self.seed = k, epochs, lr, lam, seed
+        self.min_inter, self.warm, self.blend, self.gamma = min_inter, warm, blend, gamma
+
+    def fit(self, R, W=None):
+        rng = np.random.default_rng(self.seed)
+        n, m = R.shape
+        self.P_ = rng.normal(0, 0.1, (n, self.k))
+        self.Q_ = rng.normal(0, 0.1, (m, self.k))
+        for _ in range(self.epochs):
+            for i in range(n):
+                idx = np.where(R[i] > 0)[0]
+                for j in idx:
+                    err = R[i, j] - self.P_[i] @ self.Q_[j]
+                    p_old = self.P_[i].copy()
+                    self.P_[i] += self.lr * (err * self.Q_[j] - self.lam * self.P_[i])
+                    self.Q_[j] += self.lr * (err * p_old - self.lam * self.Q_[j])
+
+        self.n_inter_ = (R > 0).sum(axis=1).astype(float)
+        self.cold_ = self.n_inter_ < self.min_inter
+        if self.warm:
+            if W is None:
+                raise ValueError("warm=True 需要传入社交关系矩阵 W")
+            W = np.asarray(W, dtype=float)
+            deg = W.sum(axis=1)
+            has = deg > 0
+            nb_mean = np.zeros_like(self.P_)
+            if has.any():
+                nb_mean[has] = (W[has] @ self.P_) / deg[has, None]
+            target = self.cold_ & has
+            self.P_[target] = nb_mean[target]
+        return self
+
+    def score(self, R):
+        S = self.P_ @ self.Q_.T
+        if not self.blend:
+            return S
+        n_inter = (R > 0).sum(axis=1).astype(float)
+        beta = np.clip((self.min_inter - n_inter) / self.min_inter, 0.0, 1.0) * self.gamma
+        rows = np.where(beta > 0)[0]
+        if len(rows) == 0:
+            return S
+        pop = R.sum(axis=0).astype(float)
+        pop_n = (pop - pop.min()) / (pop.max() - pop.min() + 1e-9)
+        for i in rows:
+            s = S[i]
+            lo, hi = s.min(), s.max()
+            s_n = (s - lo) / (hi - lo + 1e-9)
+            S[i] = (1.0 - beta[i]) * s_n + beta[i] * pop_n
+        return S
+
+
 def precision_at_k(R_train, R_test, S, k=10):
     """P@K: 在留出集上统计, 候选池排除训练集已交互物品。"""
     n = R_train.shape[0]
