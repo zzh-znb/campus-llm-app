@@ -35,6 +35,8 @@ export LLM_BACKEND=zhipu LLM_API_KEY=sk-xxx
 ```bash
 python scripts/gen_data.py                 # 生成 D1/D2/D3 数据集到 data/
 python scripts/data_audit.py               # 数据审计 -> reports/data_profile.*, annotation_consistency.*
+python scripts/eval_recommend.py           # 推荐对比与冷启动消融(5 seed) -> reports/recommend.*, cold_start.*
+python scripts/recommend_diagnostics.py    # 社交正则诊断(步长/alpha 扫描) -> reports/recommend_diagnostics.*
 python ml/train.py --all                   # 跑全部基线, 结果写入 reports/
 python ml/plot_curves.py                   # 超参数-指标曲线 -> reports/fig_logreg.png, fig_kmeans.png
 python scripts/make_module_diagram.py      # 系统模块图 -> docs/figures/module_diagram.png
@@ -43,7 +45,8 @@ python app/main.py                         # 打开 http://127.0.0.1:8000
 ```
 
 > 本机统一用 `py -3.14` 代替 `python`（`D:\Anaconda\python.exe`）。超参数实验说明见
-> `docs/超参数验证实验报告.md`，系统模块图与接口映射见 `docs/系统模块图.md`，
+> `docs/超参数验证实验报告.md`，推荐对比与冷启动实验见 `docs/推荐模块实验.md`，
+> 系统模块图与接口映射见 `docs/系统模块图.md`，
 > 注释与实现不一致清单见 `docs/注释与实现不一致清单.md`。
 
 ## 3. 目录
@@ -52,7 +55,7 @@ python app/main.py                         # 打开 http://127.0.0.1:8000
 ml/data.py          数据加载、矩阵构建、切分
 ml/supervised.py    逻辑回归 / KNN / 高斯朴素贝叶斯 / CART 决策树
 ml/cluster.py       K-Means 与轮廓系数
-ml/recommend.py     Popularity / ItemKNN / MF / SocialMF 与 P@K、R@K、冷启动指标
+ml/recommend.py     Popularity / ItemKNN / MF / SocialMF / ColdStartSocialMF 与 P@K、R@K、冷启动指标
 ml/llm_client.py    国内开源大模型统一调用层（mock / local / ollama / dashscope / deepseek / zhipu）
 ml/train.py         基线实验入口
 app/main.py         FastAPI 后端（登录 / 发布 / 推荐流 / 审核记录）

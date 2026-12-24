@@ -8,6 +8,7 @@
 import argparse
 import json
 import os
+import sys
 import time
 
 import numpy as np
@@ -15,7 +16,6 @@ import numpy as np
 import cluster
 import data as D
 import llm_client
-import recommend as RC
 import supervised as SV
 
 REPORT_DIR = "reports"
@@ -130,49 +130,17 @@ def run_cluster(d):
                    ["", f"最优 k = {best[0]} (silhouette={round(best[1], 4)})"])
 
 
-def _leave_out(R, ratio=0.2, seed=42):
-    """按用户留出一部分交互作为测试集, 返回 (R_train, R_test)。"""
-    rng = np.random.default_rng(seed)
-    Rtr, Rte = np.zeros_like(R), np.zeros_like(R)
-    for i in range(R.shape[0]):
-        idx = np.where(R[i] > 0)[0]
-        if len(idx) < 2:
-            Rtr[i, idx] = R[i, idx]
-            continue
-        rng.shuffle(idx)
-        cut = max(1, int(len(idx) * ratio))
-        Rte[i, idx[:cut]] = 1.0
-        Rtr[i, idx[cut:]] = 1.0
-    return Rtr, Rte
-
-
 def run_recommend(d, epochs=40):
-    users, items = d["users"], d["items"]
-    R = D.build_matrix(d["inter"], len(users), len(items))
-    Rtr, Rte = _leave_out(R)
-    W = np.zeros((len(users), len(users)), dtype=np.float32)
-    for a, b, w in D.social_edges(d["social"], len(users)):
-        W[a, b] = W[b, a] = w
-    out = {}
-    for name, model in [("popularity", RC.Popularity()),
-                        ("itemknn", RC.ItemKNN(topk=30)),
-                        ("mf", RC.MF(k=16, epochs=epochs, seed=42)),
-                        ("socialmf", RC.SocialMF(k=16, epochs=epochs, alpha=0.6, seed=42))]:
-        t0 = time.time()
-        model.fit(Rtr) if name != "socialmf" else model.fit(Rtr, W)
-        S = model.score(Rtr)
-        p10 = RC.precision_at_k(Rtr, Rte, S, 10)
-        r10 = RC.recall_at_k(Rtr, Rte, S, 10)
-        cp, nc = RC.cold_start_users(Rtr, Rte, S, 10)
-        out[name] = {"p@10": round(p10, 4), "r@10": round(r10, 4),
-                     "cold_p@10": round(cp, 4), "cold_users": nc,
-                     "sec": round(time.time() - t0, 1)}
-    _dump("recommend", out)
-    _md("recommend", ["# 推荐算法对比(按用户 8:2 留出)", "",
-                      "| 算法 | P@10 | R@10 | 冷启动 P@10 | 冷启动用户数 | 耗时(s) |",
-                      "|---|---|---|---|---|---|"] +
-                     [f"| {k} | {v['p@10']} | {v['r@10']} | {v['cold_p@10']} | {v['cold_users']} | {v['sec']} |"
-                      for k, v in out.items()])
+    """推荐对比与冷启动消融(第 9~11 天): 委托给 scripts/eval_recommend.py。
+
+    保持 `python ml/train.py --all/--recommend` 入口不变; 输出
+    reports/recommend.{json,md}(4 算法 × 5 seed)与 reports/cold_start.{json,md}(消融)。
+    """
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if root not in sys.path:
+        sys.path.insert(0, root)
+    from scripts import eval_recommend
+    eval_recommend.run(epochs=epochs, data=d)
 
 
 def run_llm(d):
