@@ -1,0 +1,273 @@
+{
+  "generated_at": "2026-12-25T16:34:43",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.6",
+  "numpy": "2.4.6",
+  "llm_backend": "mock",
+  "before_ref": "1812b5b",
+  "rounds": 3,
+  "requests_per_round": 320,
+  "measure": "handler-level (app 处理耗时, 不含 HTTP/线程池); mock 后端",
+  "startup": {
+    "before_warm_sec": 0.01,
+    "after_warm_sec": 0.004,
+    "after_precompute_ms": 4.09
+  },
+  "equivalent_json": true,
+  "equivalent_bytes": true,
+  "equivalent_samples": [
+    {
+      "user_id": "u0001",
+      "k": 10,
+      "same_json": true,
+      "same_bytes": true,
+      "bytes": 2
+    },
+    {
+      "user_id": "u0050",
+      "k": 10,
+      "same_json": true,
+      "same_bytes": true,
+      "bytes": 8731
+    },
+    {
+      "user_id": "u0101",
+      "k": 10,
+      "same_json": true,
+      "same_bytes": true,
+      "bytes": 9487
+    },
+    {
+      "user_id": "u0101",
+      "k": 5,
+      "same_json": true,
+      "same_bytes": true,
+      "bytes": 5104
+    },
+    {
+      "user_id": "u0320",
+      "k": 5,
+      "same_json": true,
+      "same_bytes": true,
+      "bytes": 2347
+    }
+  ],
+  "scenarios": {
+    "cold_k10": {
+      "desc": "冷缓存首轮: 清空全部缓存后依次请求 320 个用户, k=10",
+      "k": 10,
+      "requests": 960,
+      "before": {
+        "n": 960,
+        "total": {
+          "p50_ms": 0.7082,
+          "p95_ms": 1.4274,
+          "p99_ms": 2.0312,
+          "mean_ms": 0.812
+        },
+        "detail": {
+          "p50_ms": 0.3944,
+          "p95_ms": 0.9629,
+          "p99_ms": 1.4126,
+          "mean_ms": 0.4882
+        },
+        "explain": {
+          "p50_ms": 0.0267,
+          "p95_ms": 0.0903,
+          "p99_ms": 0.1367,
+          "mean_ms": 0.0371
+        },
+        "render": {
+          "p50_ms": 0.0796,
+          "p95_ms": 0.1628,
+          "p99_ms": 0.2117,
+          "mean_ms": 0.0892
+        },
+        "select": {
+          "p50_ms": 0.1873,
+          "p95_ms": 0.3066,
+          "p99_ms": 0.4082,
+          "mean_ms": 0.1975
+        }
+      },
+      "after": {
+        "n": 960,
+        "total": {
+          "p50_ms": 0.3144,
+          "p95_ms": 0.4341,
+          "p99_ms": 0.693,
+          "mean_ms": 0.3234
+        },
+        "detail": {
+          "p50_ms": 0.206,
+          "p95_ms": 0.2854,
+          "p99_ms": 0.4607,
+          "mean_ms": 0.2117
+        },
+        "explain": {
+          "p50_ms": 0.0289,
+          "p95_ms": 0.0441,
+          "p99_ms": 0.0957,
+          "mean_ms": 0.0333
+        },
+        "render": {
+          "p50_ms": 0.0708,
+          "p95_ms": 0.0923,
+          "p99_ms": 0.13,
+          "mean_ms": 0.0702
+        },
+        "select": {
+          "p50_ms": 0.0004,
+          "p95_ms": 0.0008,
+          "p99_ms": 0.002,
+          "mean_ms": 0.0005
+        }
+      },
+      "speedup_p95": 3.29
+    },
+    "warm_k10": {
+      "desc": "重复请求: 先预热一轮 k=10, 再按同顺序请求 320 个用户(响应缓存应命中)",
+      "k": 10,
+      "requests": 960,
+      "before": {
+        "n": 960,
+        "total": {
+          "p50_ms": 0.0601,
+          "p95_ms": 0.0823,
+          "p99_ms": 0.1272,
+          "mean_ms": 0.061
+        },
+        "detail": {
+          "p50_ms": 0.0008,
+          "p95_ms": 0.0018,
+          "p99_ms": 0.0039,
+          "mean_ms": 0.001
+        },
+        "explain": {
+          "p50_ms": 0.0,
+          "p95_ms": 0.0,
+          "p99_ms": 0.0,
+          "mean_ms": 0.0
+        },
+        "render": {
+          "p50_ms": 0.0592,
+          "p95_ms": 0.0809,
+          "p99_ms": 0.1237,
+          "mean_ms": 0.0599
+        },
+        "select": {
+          "p50_ms": 0.0,
+          "p95_ms": 0.0,
+          "p99_ms": 0.0,
+          "mean_ms": 0.0
+        }
+      },
+      "after": {
+        "n": 960,
+        "total": {
+          "p50_ms": 0.0028,
+          "p95_ms": 0.0036,
+          "p99_ms": 0.0048,
+          "mean_ms": 0.0029
+        },
+        "detail": {
+          "p50_ms": 0.0,
+          "p95_ms": 0.0,
+          "p99_ms": 0.0,
+          "mean_ms": 0.0
+        },
+        "explain": {
+          "p50_ms": 0.0,
+          "p95_ms": 0.0,
+          "p99_ms": 0.0,
+          "mean_ms": 0.0
+        },
+        "render": {
+          "p50_ms": 0.0,
+          "p95_ms": 0.0,
+          "p99_ms": 0.0,
+          "mean_ms": 0.0
+        },
+        "select": {
+          "p50_ms": 0.0007,
+          "p95_ms": 0.0009,
+          "p99_ms": 0.0011,
+          "mean_ms": 0.0007
+        }
+      },
+      "speedup_p95": 22.86
+    },
+    "newk_k5": {
+      "desc": "换 k 请求: 先预热一轮 k=10, 再以 k=5 请求 320 个用户(响应缓存不命中)",
+      "k": 5,
+      "requests": 960,
+      "before": {
+        "n": 960,
+        "total": {
+          "p50_ms": 0.4893,
+          "p95_ms": 0.7292,
+          "p99_ms": 0.8899,
+          "mean_ms": 0.5066
+        },
+        "detail": {
+          "p50_ms": 0.2317,
+          "p95_ms": 0.4287,
+          "p99_ms": 0.5307,
+          "mean_ms": 0.2489
+        },
+        "explain": {
+          "p50_ms": 0.0171,
+          "p95_ms": 0.0362,
+          "p99_ms": 0.0809,
+          "mean_ms": 0.0217
+        },
+        "render": {
+          "p50_ms": 0.0509,
+          "p95_ms": 0.0814,
+          "p99_ms": 0.1261,
+          "mean_ms": 0.054
+        },
+        "select": {
+          "p50_ms": 0.1788,
+          "p95_ms": 0.2376,
+          "p99_ms": 0.2911,
+          "mean_ms": 0.1819
+        }
+      },
+      "after": {
+        "n": 960,
+        "total": {
+          "p50_ms": 0.05,
+          "p95_ms": 0.0715,
+          "p99_ms": 0.1159,
+          "mean_ms": 0.0518
+        },
+        "detail": {
+          "p50_ms": 0.0026,
+          "p95_ms": 0.0034,
+          "p99_ms": 0.0062,
+          "mean_ms": 0.0027
+        },
+        "explain": {
+          "p50_ms": 0.0075,
+          "p95_ms": 0.0092,
+          "p99_ms": 0.0183,
+          "mean_ms": 0.0078
+        },
+        "render": {
+          "p50_ms": 0.0357,
+          "p95_ms": 0.0499,
+          "p99_ms": 0.0841,
+          "mean_ms": 0.0364
+        },
+        "select": {
+          "p50_ms": 0.0003,
+          "p95_ms": 0.0005,
+          "p99_ms": 0.0013,
+          "mean_ms": 0.0003
+        }
+      },
+      "speedup_p95": 10.2
+    }
+  }
+}
