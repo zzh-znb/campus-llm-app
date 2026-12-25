@@ -18,19 +18,35 @@ section h2{font-size:14px;margin:0 0 12px;color:var(--dim);font-weight:600;lette
 input,select{background:#0f1216;border:1px solid var(--line);color:var(--fg);border-radius:8px;padding:9px 11px;font-size:14px;flex:1;min-width:180px}
 button{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:9px 16px;font-size:14px;cursor:pointer}
 button.ghost{background:transparent;border:1px solid var(--line);color:var(--fg)}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+button.sm{padding:4px 10px;font-size:12px;border-radius:6px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
 .card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#12161b}
 .card .t{font-weight:600;margin-bottom:4px}
 .card .m{font-size:12px;color:var(--dim)}
 .card .r{font-size:13px;margin-top:8px;color:#cfd6e2;border-left:2px solid var(--acc);padding-left:8px}
 table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{color:var(--dim);font-weight:600}
 .tag{font-size:12px;padding:1px 7px;border-radius:6px;border:1px solid}
 .tag.normal{color:var(--ok);border-color:var(--ok)}
 .tag.ad{color:var(--warn);border-color:var(--warn)}
 .tag.abuse,.tag.privacy{color:var(--bad);border-color:var(--bad)}
 .muted{color:var(--dim);font-size:13px}
+code,pre{font-family:Consolas,"Cascadia Mono",monospace;font-size:12px;background:#0f1216;border:1px solid var(--line);border-radius:6px;padding:1px 5px;color:#c8d1de}
+pre{padding:10px;overflow:auto;max-height:260px;margin:8px 0 0}
+mark{background:rgba(245,165,36,.28);color:#ffd48a;border-bottom:1px dashed var(--warn);padding:0 1px;border-radius:3px}
+.audit-row{margin-bottom:6px;font-size:13px}
+.evtext{border:1px dashed var(--line);border-radius:8px;padding:8px 10px;color:#cfd6e2;font-size:14px;margin-top:4px}
+.rd{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px;font-size:12.5px;color:#c8d1de}
+.rd summary{cursor:pointer;color:var(--dim);user-select:none}
+.rd .sec{margin:7px 0 0}
+.rd b{font-weight:600;color:var(--fg)}
+.rd ul{margin:3px 0 0;padding-left:16px}
+.chips{display:inline-flex;gap:4px;flex-wrap:wrap;margin-left:4px}
+.chip{font-size:11px;border:1px solid var(--acc);color:#9dc0ff;border-radius:999px;padding:0 7px;line-height:18px}
+.rd .raw{margin-top:8px}
+.clip{max-width:520px}
+#who{font-size:13px;color:var(--ok)}
 </style>
 </head>
 <body>
@@ -42,7 +58,7 @@ th{color:var(--dim);font-weight:600}
   <section>
     <h2>身份</h2>
     <div class="row">
-      <input id="uid" value="u0001" placeholder="用户编号 u0001"/>
+      <input id="uid" value="u0101" placeholder="用户编号 u0001"/>
       <button onclick="login()">进入社群</button>
       <span class="muted" id="who"></span>
     </div>
@@ -54,6 +70,12 @@ th{color:var(--dim);font-weight:600}
       <input id="txt" placeholder="说点什么，例如：今晚七点图书馆自习，有人一起吗"/>
       <button onclick="publish()">发布</button>
     </div>
+    <div class="row" style="margin-top:8px">
+      <span class="muted">示例：</span>
+      <button class="ghost sm" onclick="fill('低价出售第三章课后题答案，需要的私聊')">广告</button>
+      <button class="ghost sm" onclick="fill('宿舍楼热水都搞不明白，滚出去')">辱骂</button>
+      <button class="ghost sm" onclick="fill('今晚七点图书馆自习，有人一起吗')">正常</button>
+    </div>
     <div id="auditBox" class="muted" style="margin-top:10px"></div>
   </section>
 
@@ -62,25 +84,113 @@ th{color:var(--dim);font-weight:600}
     <div class="row" style="margin-bottom:12px">
       <select id="k"><option>5</option><option selected>10</option><option>20</option></select>
       <button onclick="rec()">刷新推荐</button>
-      <span class="muted">每条推荐都附带可核验的理由</span>
+      <span class="muted">每条推荐都附带可核验的理由明细（展开卡片查看）</span>
     </div>
     <div class="cards" id="recs"></div>
   </section>
 
   <section>
     <h2>审核记录</h2>
-    <table><thead><tr><th>内容</th><th>标签</th><th>置信度</th><th>证据</th></tr></thead>
+    <table><thead><tr><th>内容（证据已高亮）</th><th>标签</th><th>置信度</th><th>证据片段</th></tr></thead>
     <tbody id="logs"></tbody></table>
   </section>
 </main>
 <script>
 const $=s=>document.querySelector(s);
-async function api(u,o){const r=await fetch(u,o);if(!r.ok)throw new Error((await r.json()).detail||r.status);return r.json();}
-async function stats(){const s=await api('/api/stats');$('#stat').textContent=`${s.users} 用户 · ${s.items} 内容 · ${s.interactions} 交互 · ${s.llm_model}`;}
-async function login(){const uid=$('#uid').value.trim();try{const r=await api('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid})});$('#who').textContent='当前：'+r.name;rec();}catch(e){alert(e.message);}}
-async function publish(){const t=$('#txt').value.trim();if(!t)return;try{const r=await api('/api/publish',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:t})});$('#auditBox').innerHTML=`审核结果 <span class="tag ${r.audit.label}">${r.audit.label}</span> 置信度 ${r.audit.confidence} · 证据「${r.audit.evidence}」 · ${r.published?'已发布':'已拦截'}`;$('#txt').value='';logs();}catch(e){alert(e.message);}}
-async function rec(){const uid=$('#uid').value.trim(),k=$('#k').value;try{const list=await api(`/api/recommend?user_id=${uid}&k=${k}`);$('#recs').innerHTML=list.length?list.map(x=>`<div class="card"><div class="t">${x.title}</div><div class="m">${x.category} · 分数 ${x.score}</div><div class="r">${x.reason}</div></div>`).join(''):'<div class="muted">暂无推荐</div>';}catch(e){$('#recs').innerHTML=`<div class="muted">${e.message}</div>`;}}
-async function logs(){const l=await api('/api/audit?limit=15');$('#logs').innerHTML=l.slice().reverse().map(x=>`<tr><td>${x.text.slice(0,26)}</td><td><span class="tag ${x.label}">${x.label}</span></td><td>${x.confidence}</td><td class="muted">${x.evidence}</td></tr>`).join('');}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(u,o){const r=await fetch(u,o);if(!r.ok){let d='';try{d=(await r.json()).detail||r.status}catch(e){d=r.status}throw new Error(d);}return r.json();}
+
+/* 审核证据高亮: evidence 必为原文子串, 命中处用 <mark> 包起来 */
+function hl(text, ev){
+  text=String(text||''); ev=String(ev||'');
+  const i=ev?text.indexOf(ev):-1;
+  if(i<0) return esc(text);
+  return esc(text.slice(0,i))+'<mark>'+esc(ev)+'</mark>'+esc(text.slice(i+ev.length));
+}
+
+async function stats(){
+  try{
+    const s=await api('/api/stats');
+    const p=s.perf||{};
+    const hit=s.cache_hits+s.cache_misses?(100*s.cache_hit_rate).toFixed(0)+'%':'—';
+    $('#stat').textContent=`${s.users} 用户 · ${s.items} 内容 · ${s.interactions} 交互 · ${s.llm_model} · 推荐 P95 ${p.p95_ms==null?'—':p.p95_ms} ms · 缓存命中 ${hit}`;
+  }catch(e){ $('#stat').textContent='stats 不可用: '+e.message; }
+}
+
+async function login(){
+  const uid=$('#uid').value.trim();
+  try{
+    const r=await api('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid})});
+    $('#who').textContent='当前：'+r.name;
+    rec();
+  }catch(e){ alert(e.message); }
+}
+
+function fill(t){ $('#txt').value=t; $('#txt').focus(); }
+
+async function publish(){
+  const t=$('#txt').value.trim(); if(!t) return;
+  try{
+    const r=await api('/api/publish',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:t})});
+    const a=r.audit;
+    const ev=esc(a.evidence)||'（空）';
+    $('#auditBox').innerHTML=
+      `<div class="audit-row"><span class="tag ${a.label}">${a.label}</span> 置信度 <b>${a.confidence}</b> · ${r.published?'已发布':'已拦截'} · 证据片段 <code>${ev}</code></div>`+
+      `<div class="evtext">${hl(t,a.evidence)}</div>`;
+    $('#txt').value='';
+    logs();
+  }catch(e){ alert(e.message); }
+}
+
+function basisLabel(b){return {item_similarity:'相似历史',same_category:'同类历史',social:'社交好友',category:'分类'}[b]||b;}
+
+function detailHtml(d){
+  const chips=d.basis.map(b=>`<span class="chip">${basisLabel(b)}</span>`).join('');
+  const sim=d.similar_items.length
+    ? `<ul>${d.similar_items.map(s=>`<li>《${esc(s.title)}》 <span class="muted">${esc(s.item_id)} · 相似度 ${s.similarity}</span></li>`).join('')}</ul>`
+    : '<div class="muted">无相似已交互内容</div>';
+  const same=d.same_category.items.length
+    ? `：${d.same_category.items.map(x=>'《'+esc(x.title)+'》').join('、')}`
+    : '';
+  const soc=d.social_neighbors.count
+    ? `<div>交互过该内容的好友 <b>${d.social_neighbors.count}</b> 位：${d.social_neighbors.users.map(u=>esc(u.user_id)+'（权重 '+u.weight+'）').join('、')}</div>`
+    : '<div class="muted">无好友交互记录</div>';
+  return `<details class="rd"><summary>依据明细 <span class="chips">${chips}</span></summary>
+    <div class="sec"><b>相似已交互内容</b>${sim}</div>
+    <div class="sec"><b>同类别历史</b><div>「${esc(d.same_category.category)}」类别已交互 <b>${d.same_category.count}</b> 条${same}</div></div>
+    <div class="sec"><b>社交好友</b>${soc}</div>
+    <details class="raw"><summary>原始 JSON</summary><pre>${esc(JSON.stringify(d,null,2))}</pre></details>
+  </details>`;
+}
+
+async function rec(){
+  const uid=$('#uid').value.trim(), k=$('#k').value;
+  try{
+    const list=await api(`/api/recommend?user_id=${encodeURIComponent(uid)}&k=${encodeURIComponent(k)}`);
+    $('#recs').innerHTML=list.length
+      ? list.map(x=>`<div class="card">
+          <div class="t">${esc(x.title)}</div>
+          <div class="m">${esc(x.item_id)} · ${esc(x.category)} · 分数 ${x.score}</div>
+          <div class="r">${esc(x.reason)}</div>
+          ${x.reason_detail?detailHtml(x.reason_detail):''}
+        </div>`).join('')
+      : '<div class="muted">暂无推荐</div>';
+    stats();
+  }catch(e){ $('#recs').innerHTML=`<div class="muted">${esc(e.message)}</div>`; }
+}
+
+async function logs(){
+  try{
+    const l=await api('/api/audit?limit=15');
+    $('#logs').innerHTML=l.slice().reverse().map(x=>`<tr>
+      <td class="clip">${hl(x.text,x.evidence)}</td>
+      <td><span class="tag ${x.label}">${x.label}</span></td>
+      <td>${x.confidence}</td>
+      <td class="muted"><code>${esc(x.evidence)||'—'}</code></td>
+    </tr>`).join('');
+  }catch(e){ /* 审核记录为空或后端暂不可用时保持原样 */ }
+}
+
 stats();logs();setInterval(stats,15000);
 </script>
 </body>
