@@ -326,7 +326,11 @@ def _pct(vals, q):
 
 @app.get("/api/stats")
 def stats():
-    perf = list(ENGINE["perf"])
+    # perf 为多线程写入的 deque: 快照复制遇并发追加(极少)时重试一次, 避免 stats 轮询 500
+    try:
+        perf = list(ENGINE["perf"])
+    except RuntimeError:
+        perf = list(ENGINE["perf"])
     hits, misses = CSTAT["cache_hits"], CSTAT["cache_misses"]
     phases = {}
     if perf:

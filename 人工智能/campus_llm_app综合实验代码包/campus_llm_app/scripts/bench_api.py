@@ -18,6 +18,7 @@ import argparse
 import json
 import os
 import platform
+import re
 import subprocess
 import sys
 import time
@@ -41,7 +42,15 @@ SCENARIOS = [
 
 
 # ---------------- 优化前(旧提交的 app/main.py) ----------------
+_REF_RE = re.compile(r"^[0-9a-fA-F]{7,40}$")
+
+
 def _load_legacy(ref):
+    # 按提交号从本仓库历史取旧版 app/main.py 并加载执行, 是基准对比的既定做法(执行的是本仓库自己的历史代码)。
+    # 静态扫描 SEC002(exec) 的缓解: --before-ref 只接受 7~40 位十六进制提交号(正则白名单),
+    # 拒绝分支名/任意字符串/以 - 开头的值, 避免 git 参数注入或误执行非预期对象。
+    if not _REF_RE.match(ref):
+        raise SystemExit(f"--before-ref 只接受 7~40 位十六进制提交号, 收到: {ref!r}")
     repo = subprocess.check_output(["git", "rev-parse", "--show-toplevel"], cwd=ROOT).decode().strip()
     rel = os.path.relpath(os.path.join(ROOT, "app", "main.py"), repo).replace(os.sep, "/")
     src = subprocess.check_output(["git", "show", f"{ref}:{rel}"], cwd=repo).decode("utf-8")
