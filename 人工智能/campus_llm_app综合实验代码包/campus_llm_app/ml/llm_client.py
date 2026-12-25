@@ -6,11 +6,11 @@
   deepseek   DeepSeek 系列(深度求索, 开源权重 + 官方 API)
   zhipu      智谱 GLM 系列(GLM-4 / GLM-4-9B 开源权重)
   local      本地 vLLM / Ollama 部署的开源模型(Qwen2.5-7B-Instruct 等)
-  ollama     本地 Ollama(OpenAI 兼容模式 /v1)
+  ollama     本地 Ollama(原生 /api/chat 且 think=false, 关闭 qwen3 思考模式)
 
 环境变量:
   LLM_BACKEND=local LLM_BASE_URL=http://127.0.0.1:8000/v1 LLM_MODEL=Qwen2.5-7B-Instruct
-  LLM_BACKEND=ollama LLM_MODEL=qwen2.5:7b
+  LLM_BACKEND=ollama LLM_MODEL=qwen3:8b
   LLM_API_KEY=sk-xxx
   LLM_TIMEOUT=30     # 单次模型请求超时(秒)
 """
@@ -27,7 +27,7 @@ PROFILES = {
     "deepseek": ("https://api.deepseek.com/v1", "deepseek-chat"),
     "zhipu": ("https://open.bigmodel.cn/api/paas/v4", "glm-4-9b-chat"),
     "local": ("http://127.0.0.1:8000/v1", "Qwen2.5-7B-Instruct"),
-    "ollama": ("http://127.0.0.1:11434/v1", "qwen2.5:7b"),
+    "ollama": ("http://127.0.0.1:11434/v1", "qwen3:8b"),
 }
 
 LABELS = ("normal", "ad", "abuse", "privacy")
@@ -184,6 +184,10 @@ class LLMClient:
                       "backend_degraded": 0, "fallback": 0, "evidence_repaired": 0}
 
     # ---------- 低层 ----------
+    def _ollama_root(self):
+        """把 OpenAI 兼容地址(.../v1)还原为 Ollama 原生根地址(...:11434)。"""
+        return re.sub(r"/v1/?$", "", self.base_url).rstrip("/")
+
     def chat(self, messages, temperature=0.2, max_tokens=512):
         self.calls += 1
         self.last_degraded = False
@@ -193,9 +197,19 @@ class LLMClient:
         payload = {"model": self.model, "messages": messages,
                    "temperature": temperature, "max_tokens": max_tokens}
         try:
-            data = _post_json(f"{self.base_url}/chat/completions", payload,
-                              self.api_key, timeout=self.timeout)
-            out = data["choices"][0]["message"]["content"]
+            if self.backend == "ollama":
+                # Ollama 原生接口: think=false 关闭 qwen3 思考模式(/v1 走思考模式实测约 52s/条)
+                native = {"model": self.model, "messages": messages, "stream": False,
+                          "think": False,
+                          "options": {"temperature": temperature,
+                                      "num_predict": max_tokens}}
+                data = _post_json(f"{self._ollama_root()}/api/chat", native,
+                                  self.api_key, timeout=self.timeout)
+                out = data["message"]["content"]
+            else:
+                data = _post_json(f"{self.base_url}/chat/completions", payload,
+                                  self.api_key, timeout=self.timeout)
+                out = data["choices"][0]["message"]["content"]
             if not isinstance(out, str) or not out.strip():
                 raise ValueError("empty_response")
             return out

@@ -8,6 +8,7 @@ import json
 import os
 import sys
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "ml"))
 
@@ -205,6 +206,33 @@ class TestModerateMockCorpus(unittest.TestCase):
         self.assertEqual(cli.stats["calls"], n)
         self.assertEqual(cli.stats["first_valid"], n)
         self.assertEqual(cli.stats["fallback"], 0)
+
+
+class TestOllamaNative(unittest.TestCase):
+    """接入真实模型: ollama 后端走原生 /api/chat, 带 think=false 关闭 qwen3 思考模式。"""
+
+    def test_ollama_uses_native_api_and_disables_thinking(self):
+        captured = {}
+
+        def fake_post(url, payload, api_key, timeout=30):
+            captured.update(url=url, payload=payload, api_key=api_key, timeout=timeout)
+            return {"message": {"content": '{"label": "ad", "confidence": 0.9, "evidence": "加微信"}'}}
+
+        with mock.patch.object(LC, "_post_json", side_effect=fake_post):
+            cli = LC.LLMClient(backend="ollama")
+            r = cli.moderate("资料免费领，加微信")
+        self.assertEqual(captured["url"], "http://127.0.0.1:11434/api/chat")
+        self.assertIs(captured["payload"]["think"], False)
+        self.assertIs(captured["payload"]["stream"], False)
+        self.assertEqual(captured["payload"]["model"], "qwen3:8b")
+        self.assertEqual(r, {"label": "ad", "confidence": 0.9, "evidence": "加微信"})
+        self.assertFalse(cli.last_degraded)
+        self.assertFalse(cli.last_meta["fallback"])
+        self.assertEqual(cli.last_meta["attempts"], 1)
+
+    def test_ollama_root_strips_v1_suffix(self):
+        cli = LC.LLMClient(backend="ollama", base_url="http://127.0.0.1:11434/v1/")
+        self.assertEqual(cli._ollama_root(), "http://127.0.0.1:11434")
 
 
 if __name__ == "__main__":
