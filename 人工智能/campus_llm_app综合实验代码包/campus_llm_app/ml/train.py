@@ -15,7 +15,6 @@ import numpy as np
 
 import cluster
 import data as D
-import llm_client
 import supervised as SV
 
 REPORT_DIR = "reports"
@@ -143,25 +142,17 @@ def run_recommend(d, epochs=40):
     eval_recommend.run(epochs=epochs, data=d)
 
 
-def run_llm(d):
-    cli = llm_client.LLMClient()
-    texts = d["texts"][:200]
-    t0 = time.time()
-    preds = [cli.moderate(t["text"]) for t in texts]
-    y = np.array([t["label"] for t in texts])
-    p = np.array([r["label"] for r in preds])
-    mt = metrics(y, p)
-    ev_ok = sum(1 for t, r in zip(texts, preds)
-                if r["evidence"] and r["evidence"] in t["text"])
-    out = {"backend": cli.backend, "model": cli.model, **mt,
-           "evidence_in_text": f"{ev_ok}/{len(texts)}",
-           "sec": round(time.time() - t0, 1)}
-    _dump("llm", out)
-    _md("llm", ["# 大模型审核模块基线", "",
-                f"- 后端: {cli.backend} / 模型: {cli.model}",
-                f"- Accuracy: {mt['accuracy']}, Macro-F1: {mt['macro_f1']}",
-                f"- 证据片段可在原文中回溯: {ev_ok}/{len(texts)}",
-                f"- 200 条耗时: {out['sec']}s"])
+def run_llm(d, limit=200):
+    """大模型审核评测(第 9~11 天 · 必做 3): 委托给 scripts/eval_llm.py。
+
+    保持 `python ml/train.py --all/--llm` 入口不变; 输出
+    reports/llm.{json,md}(mock vs Ollama qwen3:8b, 同一批前 limit 条样本)。
+    """
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if root not in sys.path:
+        sys.path.insert(0, root)
+    from scripts import eval_llm
+    eval_llm.run(limit=limit, data=d)
 
 
 def main():

@@ -17,8 +17,8 @@ pip install -r requirements.txt      # 仅 numpy / fastapi / uvicorn
 # 本地 vLLM 部署 Qwen2.5-7B-Instruct
 export LLM_BACKEND=local LLM_BASE_URL=http://127.0.0.1:8000/v1 LLM_MODEL=Qwen2.5-7B-Instruct
 
-# 本地 Ollama
-export LLM_BACKEND=ollama LLM_MODEL=qwen2.5:7b
+# 本地 Ollama（原生 /api/chat + think=false，默认模型 qwen3:8b；200 审核评测约 12 分钟）
+export LLM_BACKEND=ollama LLM_MODEL=qwen3:8b
 
 # 阿里云百炼（Qwen 系列，OpenAI 兼容模式）
 export LLM_BACKEND=dashscope LLM_API_KEY=sk-xxx
@@ -37,7 +37,8 @@ python scripts/gen_data.py                 # 生成 D1/D2/D3 数据集到 data/
 python scripts/data_audit.py               # 数据审计 -> reports/data_profile.*, annotation_consistency.*
 python scripts/eval_recommend.py           # 推荐对比与冷启动消融(5 seed) -> reports/recommend.*, cold_start.*
 python scripts/recommend_diagnostics.py    # 社交正则诊断(步长/alpha 扫描) -> reports/recommend_diagnostics.*
-python ml/train.py --all                   # 跑全部基线, 结果写入 reports/
+python scripts/eval_llm.py                 # 大模型审核评测 mock vs Ollama qwen3:8b -> reports/llm.*
+python ml/train.py --all                   # 跑全部基线(含上面的 200 条 Ollama 评测, 约 12 分钟; 结果写入 reports/)
 python ml/plot_curves.py                   # 超参数-指标曲线 -> reports/fig_logreg.png, fig_kmeans.png
 python scripts/make_module_diagram.py      # 系统模块图 -> docs/figures/module_diagram.png
 python -m unittest discover -s tests -v    # 单元测试
@@ -46,8 +47,10 @@ python app/main.py                         # 打开 http://127.0.0.1:8000
 
 > 本机统一用 `py -3.14` 代替 `python`（`D:\Anaconda\python.exe`）。超参数实验说明见
 > `docs/超参数验证实验报告.md`，推荐对比与冷启动实验见 `docs/推荐模块实验.md`，
+> 大模型模块改造与可解释推荐见 `docs/大模型模块改造.md`，
 > 系统模块图与接口映射见 `docs/系统模块图.md`，
 > 注释与实现不一致清单见 `docs/注释与实现不一致清单.md`。
+> 没有本地 Ollama / qwen3:8b 时，审核评测可只跑离线替身：`py -3.14 scripts/eval_llm.py --backends mock`。
 
 ## 3. 目录
 
@@ -61,6 +64,7 @@ ml/train.py         基线实验入口
 app/main.py         FastAPI 后端（登录 / 发布 / 推荐流 / 审核记录）
 app/static/         前端页面
 scripts/gen_data.py 数据生成
+scripts/eval_llm.py 大模型审核评测（mock vs Ollama qwen3:8b）
 reports/            基线实验结果（JSON + Markdown）
 docs/实验任务书.md   任务书源文件
 ```
