@@ -231,8 +231,8 @@ def _cache_put(ck, body, now):
 def _record_perf(t0, lookup, detail, explain, render, hit):
     """记录单请求总耗时与分阶段耗时(毫秒)到环形窗口, /api/stats 据此算 P95。"""
     total = round((time.perf_counter() - t0) * 1e3, 4)
-    ENGINE["perf"].append((total, int(hit), round(lookup, 4), round(detail, 4),
-                           round(explain, 4), round(render, 4)))
+    ENGINE["perf"].append((total, int(hit), round(lookup * 1e3, 4), round(detail * 1e3, 4),
+                           round(explain * 1e3, 4), round(render * 1e3, 4)))
 
 
 @app.get("/", response_class=HTMLResponse)
