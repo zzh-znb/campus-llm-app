@@ -1,8 +1,8 @@
-"""推荐接口 P95 基准: 对比优化前(默认 1812b5b)与当前实现的处理耗时分解(必做 4 证据)。
+"""推荐接口 P95 基准: 对比优化前(默认 6e96f84)与当前实现的处理耗时分解(必做 4 证据)。
 
 用法(在代码包根目录, 默认 mock 后端、3 轮):
     py -3.14 scripts/bench_api.py
-    py -3.14 scripts/bench_api.py --before-ref 1812b5b --rounds 3 --k 10
+    py -3.14 scripts/bench_api.py --before-ref 6e96f84 --rounds 3 --k 10
 输出:
     reports/perf.json  完整分阶段样本统计 + 等价性校验
     reports/perf.md    优化前后 P95 对照表与分阶段分解
@@ -146,7 +146,7 @@ def _summarize(samples, phase_map):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--before-ref", default="1812b5b", help="优化前 app/main.py 所在提交")
+    ap.add_argument("--before-ref", default="6e96f84", help="优化前 app/main.py 所在提交")
     ap.add_argument("--rounds", type=int, default=3)
     args = ap.parse_args()
 

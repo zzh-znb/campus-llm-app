@@ -4,7 +4,7 @@
     py -3.14 scripts/make_module_diagram.py
 
 只依赖 matplotlib（Anaconda 自带），不修改任何运行时代码。
-图中反映的是提交 2196d77 时的工程现状；橙色 = 第 9~13 天计划改造的模块。
+图中反映的是提交 444ec62 时的工程现状；橙色 = 第 9~13 天计划改造的模块。
 """
 from pathlib import Path
 
@@ -108,7 +108,7 @@ def build():
     # ---------- 标题与图例 ----------
     txt(ax, 5, 97.2, "campus_llm_app 系统模块图与数据流", size=18, weight="bold")
     txt(ax, 5, 93.6,
-        "第 1~2 天交付 · 读通工程与接口冻结 · 基线：提交 2196d77 · 复现：py -3.14 scripts/make_module_diagram.py",
+        "第 1~2 天交付 · 读通工程与接口冻结 · 基线：提交 444ec62 · 复现：py -3.14 scripts/make_module_diagram.py",
         size=9.6, color=DIM)
     rbox(ax, 109, 93.5, 4.6, 2.4, PLAN_BG, PLAN, lw=1.2, ls=(0, (3.2, 2.0)), r=0.6, z=2)
     txt(ax, 115, 94.7, "第 9~13 天计划改造模块", size=8.4, color=PLAN_TX)

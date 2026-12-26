@@ -4,7 +4,7 @@
   "python": "3.14.6",
   "numpy": "2.4.6",
   "llm_backend": "mock",
-  "before_ref": "1812b5b",
+  "before_ref": "6e96f84",
   "rounds": 3,
   "requests_per_round": 320,
   "measure": "handler-level (app 处理耗时, 不含 HTTP/线程池); mock 后端",
