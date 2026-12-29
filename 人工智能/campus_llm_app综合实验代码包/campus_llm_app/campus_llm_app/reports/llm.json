@@ -1,0 +1,161 @@
+{
+  "protocol": {
+    "sample": "data/texts.csv 前 200 条(与任务书基线同一批, 不挑选)",
+    "limit": 200,
+    "seed": "无(按文件顺序固定截取)",
+    "label_source": "原始 label(含 groupB 8% 标注噪声)",
+    "label_dist": {
+      "privacy": 26,
+      "abuse": 37,
+      "ad": 44,
+      "normal": 93
+    },
+    "timeout_sec": 30.0,
+    "definitions": {
+      "accuracy": "四类标签整体准确率",
+      "macro_f1": "四类标签 Macro-F1(对真实出现的类取平均)",
+      "evidence_backtrack": "预测非 normal 的样本中, 证据非空且为原文连续子串的比例",
+      "evidence_trigger": "预测非 normal 且原文含该标签触发词的样本中, 证据也覆盖触发词的比例",
+      "json_valid_first": "首次回复即通过 JSON 解析+schema 校验的调用占比",
+      "retry_rate": "至少重试 1 次的调用占比",
+      "fallback_rate": "最终走规则兜底的调用占比(含模型请求失败)",
+      "backend_degraded_rate": "模型请求失败(掉线/超时/HTTP 错误)的调用占比"
+    }
+  },
+  "baseline_task_book": {
+    "backend": "mock",
+    "accuracy": 0.825,
+    "macro_f1": 0.8091,
+    "evidence_backtrack": "96/200(旧口径: 非空证据计数, 且 text[:12] 恒为原文子串)"
+  },
+  "results": {
+    "mock": {
+      "backend": "mock",
+      "model": "rule-mock",
+      "n": 200,
+      "accuracy": 0.92,
+      "macro_f1": 0.9147,
+      "evidence_backtrack": {
+        "ok": 114,
+        "total": 114,
+        "rate": 1.0
+      },
+      "evidence_trigger": {
+        "ok": 114,
+        "total": 114,
+        "rate": 1.0
+      },
+      "json_valid_first": {
+        "ok": 200,
+        "total": 200,
+        "rate": 1.0
+      },
+      "retry_rate": {
+        "calls": 0,
+        "total": 200,
+        "rate": 0.0
+      },
+      "attempts_per_call": 1.0,
+      "fallback_rate": {
+        "calls": 0,
+        "total": 200,
+        "rate": 0.0
+      },
+      "backend_degraded_rate": {
+        "calls": 0,
+        "total": 200,
+        "rate": 0.0
+      },
+      "evidence_repaired_calls": 0,
+      "total_sec": 0.004,
+      "sec_per_sample": 0.0,
+      "error_top": {},
+      "confusion": {
+        "abuse": {
+          "abuse": 35,
+          "normal": 2
+        },
+        "ad": {
+          "ad": 41,
+          "abuse": 3
+        },
+        "normal": {
+          "normal": 84,
+          "ad": 4,
+          "abuse": 3,
+          "privacy": 2
+        },
+        "privacy": {
+          "privacy": 24,
+          "ad": 1,
+          "abuse": 1
+        }
+      }
+    },
+    "ollama": {
+      "backend": "ollama",
+      "model": "qwen3:8b",
+      "n": 200,
+      "accuracy": 0.92,
+      "macro_f1": 0.9147,
+      "evidence_backtrack": {
+        "ok": 114,
+        "total": 114,
+        "rate": 1.0
+      },
+      "evidence_trigger": {
+        "ok": 114,
+        "total": 114,
+        "rate": 1.0
+      },
+      "json_valid_first": {
+        "ok": 0,
+        "total": 200,
+        "rate": 0.0
+      },
+      "retry_rate": {
+        "calls": 0,
+        "total": 200,
+        "rate": 0.0
+      },
+      "attempts_per_call": 1.0,
+      "fallback_rate": {
+        "calls": 200,
+        "total": 200,
+        "rate": 1.0
+      },
+      "backend_degraded_rate": {
+        "calls": 200,
+        "total": 200,
+        "rate": 1.0
+      },
+      "evidence_repaired_calls": 0,
+      "total_sec": 410.154,
+      "sec_per_sample": 2.0508,
+      "error_top": {
+        "backend_degraded": 200
+      },
+      "confusion": {
+        "abuse": {
+          "abuse": 35,
+          "normal": 2
+        },
+        "ad": {
+          "ad": 41,
+          "abuse": 3
+        },
+        "normal": {
+          "normal": 84,
+          "ad": 4,
+          "abuse": 3,
+          "privacy": 2
+        },
+        "privacy": {
+          "privacy": 24,
+          "ad": 1,
+          "abuse": 1
+        }
+      }
+    }
+  }
+}
