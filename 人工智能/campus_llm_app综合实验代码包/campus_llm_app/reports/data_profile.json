@@ -1,0 +1,343 @@
+{
+  "tables": {
+    "users": {
+      "rows": 320,
+      "columns": [
+        "user_id",
+        "age",
+        "dept",
+        "device",
+        "group_id",
+        "signup_day"
+      ],
+      "unique_user_id": 320,
+      "age": {
+        "min": 17,
+        "max": 26,
+        "mean": 21.38,
+        "median": 21.0,
+        "p10": 17.0,
+        "p25": 19.0,
+        "p75": 24.0,
+        "p90": 25.0
+      },
+      "signup_day": {
+        "min": 1,
+        "max": 119,
+        "mean": 61.97,
+        "median": 61.0,
+        "p10": 13.0,
+        "p25": 32.75,
+        "p75": 92.0,
+        "p90": 109.0
+      },
+      "dept": {
+        "外国语学院": 67,
+        "经管学院": 74,
+        "艺术学院": 83,
+        "计算机学院": 96
+      },
+      "device": {
+        "android": 97,
+        "ios": 97,
+        "web": 126
+      },
+      "group_id": {
+        "0": 80,
+        "1": 80,
+        "2": 80,
+        "3": 80
+      }
+    },
+    "items": {
+      "rows": 60,
+      "columns": [
+        "item_id",
+        "title",
+        "category",
+        "owner_id",
+        "created_ts"
+      ],
+      "unique_item_id": 60,
+      "category": {
+        "二手交易": 12,
+        "失物招领": 12,
+        "社团活动": 12,
+        "讲座信息": 12,
+        "课程资料": 12
+      },
+      "owners_unique": 53,
+      "max_items_per_owner": 2,
+      "created_ts": {
+        "min": 559,
+        "max": 19542,
+        "mean": 10724.4,
+        "median": 11376.0,
+        "p10": 2970.9,
+        "p25": 5712.25,
+        "p75": 15516.75,
+        "p90": 18061.8
+      },
+      "title_examples": [
+        "内容1",
+        "内容2",
+        "内容3"
+      ]
+    },
+    "social": {
+      "rows": 971,
+      "columns": [
+        "src",
+        "dst",
+        "weight"
+      ],
+      "unique_undirected_pairs": 971,
+      "self_loops": 0,
+      "within_group_edges": 742,
+      "within_group_ratio": 0.7642,
+      "degree": {
+        "min": 1,
+        "max": 15,
+        "mean": 6.07,
+        "median": 6.0,
+        "p10": 3.0,
+        "p25": 4.0,
+        "p75": 7.0,
+        "p90": 9.0,
+        "isolated_users": 0
+      },
+      "weight": {
+        "min": 0.3,
+        "max": 0.999,
+        "mean": 0.65,
+        "median": 0.64,
+        "p10": 0.37,
+        "p25": 0.46,
+        "p75": 0.82,
+        "p90": 0.94
+      }
+    },
+    "interactions": {
+      "rows": 5290,
+      "columns": [
+        "user_id",
+        "item_id",
+        "ts",
+        "hour",
+        "device",
+        "action",
+        "dwell_sec",
+        "is_noise"
+      ],
+      "users_covered": 319,
+      "items_covered": 60,
+      "pair_unique": true,
+      "per_user": {
+        "min": 0,
+        "max": 60,
+        "mean": 16.53,
+        "median": 11.0,
+        "p10": 4.0,
+        "p25": 6.0,
+        "p75": 23.0,
+        "p90": 35.1,
+        "users_lt3": 10,
+        "users_zero": 1,
+        "zero_users": [
+          "u0320"
+        ]
+      },
+      "per_item": {
+        "min": 61,
+        "max": 121,
+        "mean": 88.17,
+        "median": 95.0,
+        "p10": 66.0,
+        "p25": 72.0,
+        "p75": 101.0,
+        "p90": 105.1
+      },
+      "action": {
+        "click": 3987,
+        "collect": 1303
+      },
+      "is_noise": {
+        "count": 264,
+        "rate": 0.0499
+      },
+      "noise_by_action": {
+        "click": 0.0502,
+        "collect": 0.0491
+      },
+      "dwell_sec": {
+        "min": 5,
+        "max": 300,
+        "mean": 153.37,
+        "median": 154.0,
+        "p10": 34.0,
+        "p25": 78.0,
+        "p75": 227.0,
+        "p90": 273.0
+      },
+      "dwell_mean_noise": 159.95,
+      "dwell_mean_clean": 153.02,
+      "hour_min_count": 187,
+      "hour_max_count": 249,
+      "ts_min": "2026-03-01 00:00:00",
+      "ts_max": "2028-06-17 23:00:00",
+      "ts_span_days": 840.0,
+      "ts_year_counts": {
+        "2026": 1972,
+        "2027": 2319,
+        "2028": 999
+      },
+      "device_match_users": 5290,
+      "pref_category_share": 0.7363
+    },
+    "context": {
+      "rows": 5290,
+      "columns": [
+        "user_id",
+        "item_id",
+        "hour",
+        "device",
+        "is_weekend"
+      ],
+      "aligned_with_interactions": true,
+      "is_weekend_ones": 1333,
+      "is_weekend_ratio": 0.252,
+      "is_weekend_equals_hour_ge_18": true,
+      "actual_weekend_rows": 1481,
+      "agreement_with_actual_weekend": 3180,
+      "agreement_rate": 0.6011
+    },
+    "texts": {
+      "rows": 900,
+      "columns": [
+        "text_id",
+        "text",
+        "label",
+        "label_source"
+      ],
+      "unique_text_id": 900,
+      "label": {
+        "abuse": 170,
+        "ad": 190,
+        "normal": 400,
+        "privacy": 140
+      },
+      "label_source": {
+        "groupA": 824,
+        "groupB": 76,
+        "groupB_ratio": 0.0844
+      },
+      "unique_texts": 121,
+      "duplicate_rows": 895,
+      "rows_per_text": {
+        "min": 1,
+        "max": 38,
+        "mean": 7.44,
+        "median": 7,
+        "p10": 2.0,
+        "p25": 4.0,
+        "p75": 10.0,
+        "p90": 13.0
+      },
+      "conflicting_texts": 49,
+      "rows_in_conflicting_texts": 408,
+      "text_len": {
+        "min": 10,
+        "max": 32,
+        "mean": 15.73,
+        "median": 14.0,
+        "p10": 11.0,
+        "p25": 12.0,
+        "p75": 17.0,
+        "p90": 21.0
+      }
+    }
+  },
+  "issues": [
+    {
+      "id": "DQ-01",
+      "severity": "高",
+      "table": "context.csv",
+      "field": "is_weekend",
+      "desc": "字段名是 is_weekend, 实际恒等于 hour>=18(晚间标记), 与真实周末仅 60.1% 一致",
+      "evidence": "is_weekend=1 共 1333 条, 真实周末 1481 条, 一致 3180/5290 (60.1%); 与 hour>=18 完全等价=True",
+      "suggestion": "重命名为 is_evening, 或由 interactions.ts 重新计算真实周末; 报告与特征中不得当作周末特征使用"
+    },
+    {
+      "id": "DQ-02",
+      "severity": "高",
+      "table": "texts.csv",
+      "field": "text",
+      "desc": "模板化文本高度重复, 900 条只有 121 条唯一文本; 行级随机划分导致训练/测试几乎全重叠",
+      "evidence": "唯一文本 121/900, 单条文本最多重复 38 次; seed=7 的 75%/25% 随机划分中测试集 225/225 (100.0%) 的文本在训练集见过",
+      "suggestion": "使用按唯一文本分组划分(见 ml/data.py group_train_test_split), 并单独汇报去重后的指标"
+    },
+    {
+      "id": "DQ-03",
+      "severity": "高",
+      "table": "texts.csv",
+      "field": "label / label_source",
+      "desc": "8.44% 的 groupB 标注与文本内容意图完全不符(0% 一致), 并造成同一文本多标签冲突",
+      "evidence": "groupB 76/900 条 (8.44%), 与内容意图一致 0/76; 冲突文本 49/121, 涉及 408 行, 全部冲突可由剔除 groupB 消除",
+      "suggestion": "主实验采用多数投票/剔除 groupB 清洗后的标签, 并保留噪声实验作为鲁棒性对照"
+    },
+    {
+      "id": "DQ-04",
+      "severity": "中",
+      "table": "interactions.csv",
+      "field": "ts",
+      "desc": "交互时间跨度为约 840 天(839.96 天, 2026-03-01 至 2028-06-17 23:00), 与 items.created_ts(559~19542, 单位未声明)不对齐",
+      "evidence": "ts_min=2026-03-01 00:00:00, ts_max=2028-06-17 23:00:00, span=840.0 天; gen_data.py 中 timedelta(hours=randint(0, 60*24*14)) 实际为 20160 小时≈840 天",
+      "suggestion": "在数据说明书中如实标注时间语义; 若需按天/周分析, 以 interactions.ts 为准并重新构造时间特征"
+    },
+    {
+      "id": "DQ-05",
+      "severity": "中",
+      "table": "interactions.csv",
+      "field": "is_noise",
+      "desc": "5% 误点噪声由生成脚本随机打标, 在点击行为、停留时长上无可区分的信号; 基线 build_matrix 未剔除噪声",
+      "evidence": "噪声 264/5290 (4.99%); click 5.0% vs collect 4.9%; dwell 均值 噪声 159.95s vs 正常 153.02s",
+      "suggestion": "训练/评测时对比 is_noise=0 清洗版与原始版; 论文中如实说明噪声标签为合成真值"
+    },
+    {
+      "id": "DQ-06",
+      "severity": "中",
+      "table": "users.csv / interactions.csv",
+      "field": "group_id",
+      "desc": "group_id 是生成器按用户序号 i%4 分配的隐变量(不是院系等真实属性), 决定 80% 交互的类目偏好, 与 dept 独立",
+      "evidence": "group_id 四组各 80 人; 交互落在偏好类目的占比 73.6%",
+      "suggestion": "严禁把 group_id 作为推荐/分类特征(会直通生成规则造成泄漏); 仅可用于分析或构造冷启动分组"
+    },
+    {
+      "id": "DQ-07",
+      "severity": "中",
+      "table": "users.csv / interactions.csv",
+      "field": "user_id",
+      "desc": "存在 1 个零交互用户与 10 个不足 3 次交互的冷启动用户",
+      "evidence": "零交互用户 ['u0320']; <3 次用户 10 人 (10/320)",
+      "suggestion": "推荐评测保留冷启动子集单独汇报; 特征侧使用 popularity/社交/注册属性兜底"
+    },
+    {
+      "id": "DQ-08",
+      "severity": "低",
+      "table": "items.csv",
+      "field": "title / category / created_ts / owner_id",
+      "desc": "title 为占位符「内容N」无语义; category 按 i%5 轮转(每类 12 条); 60 条内容仅来自 53 个 owner",
+      "evidence": "category 分布 {'二手交易': 12, '失物招领': 12, '社团活动': 12, '讲座信息': 12, '课程资料': 12}; owners_unique=53; max_items_per_owner=2; title 示例 ['内容1', '内容2', '内容3']",
+      "suggestion": "推荐理由不能依赖 title 文本语义, 应基于类目/行为/社交; 不使用 owner_id 直接作特征避免偏置"
+    },
+    {
+      "id": "DQ-09",
+      "severity": "低",
+      "table": "texts.csv",
+      "field": "text (PII)",
+      "desc": "隐私类文本含仿真的手机号/身份证/住址/钥匙等 PII 占位内容(如 138xxxx1234)",
+      "evidence": "如「我把同学手机号放这了…138xxxx1234」, 均为脚本模板合成, 非真实个人信息",
+      "suggestion": "说明数据全部合成、不含真实 PII; 演示截图注意脱敏"
+    }
+  ]
+}
